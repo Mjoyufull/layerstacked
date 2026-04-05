@@ -2,6 +2,8 @@
 
 Lua helpers for **stacked named special workspaces** on Hyprland: multiple layers per numeric workspace (`special:sp4_1`, `special:sp4_2`, …) instead of a single .
 
+made to satifsy this random idea
+"i have seen the vision, a infront scrollin window manager you have your regular workspaces but you can open infinite amounts of topworkspaces on top of the current one by adding a mod key to switch to a specific later depending on the active workspace say your on active workspace 8 but you want to go on toped workspace 6 so you hit super+shift+6 and boom your now ontop of your current workspace 6 top workspaces removed"
 
 ## Requirements
 
