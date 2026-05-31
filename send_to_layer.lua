@@ -1,7 +1,7 @@
 #!/usr/bin/env lua
 --[[
   Move focused window to layer n: send_to_layer.lua <n>
-  FOLLOW_AFTER_SEND = true → togglespecialworkspace that layer after move (see your view).
+  FOLLOW_AFTER_SEND = true → toggle_special that layer after move (see your view).
 ]]
 
 local FOLLOW_AFTER_SEND = false
@@ -15,20 +15,20 @@ local state = require("state")
 
 local n = tonumber(arg[1])
 if not n or n < 1 then
-  io.stderr:write("usage: send_to_layer.lua <layer_number>\n")
-  os.exit(1)
+	io.stderr:write("usage: send_to_layer.lua <layer_number>\n")
+	os.exit(1)
 end
 
 local base = hypr.resolve_base_workspace_id()
 if not base then
-  os.exit(0)
+	os.exit(0)
 end
 
 local short = hypr.special_short_name(base, n)
-hypr.dispatch("movetoworkspacesilent special:" .. short)
+hypr.move_window_to(short, { silent = true })
 
 if FOLLOW_AFTER_SEND then
-  hypr.dispatch("togglespecialworkspace " .. short)
+	hypr.toggle_special(short)
 end
 
 local s = state.load()

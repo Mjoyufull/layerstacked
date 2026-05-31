@@ -23,13 +23,13 @@ elseif raw == "shallower" then
   cmd = "down"
 end
 
-local base = hypr.resolve_base_workspace_id()
+local base = hypr.resolve_view_base_workspace_id()
 if not base then
   os.exit(0)
 end
 
 local s = state.load()
-local depth_now = hypr.current_view_depth()
+local depth_now = hypr.monitor_current_view_depth()
 
 local function save_stack(d)
   if d and d >= 1 then

@@ -7,7 +7,7 @@ made to satifsy this random idea
 
 ## Requirements
 
-- [Hyprland](https://hyprland.org/)
+- [Hyprland](https://hyprland.org/) **0.55+** (Lua config / `hl.dsp.*` dispatch API)
 - `hyprctl` on `PATH`
 - [`jq`](https://jqlang.github.io/jq/)
 - Lua **5.1+** (5.3/5.4 recommended) as `lua`
@@ -35,8 +35,8 @@ Scripts resolve `hypr.lua` / `state.lua` from their own directory, so keep the f
 
 | Option | Suggested | Why |
 |--------|-----------|-----|
-| `binds:hide_special_on_workspace_change` | `true` | Stops specials from following you when you change workspace with `Super+1` etc. |
-| `misc:close_special_on_empty` | `false` | Empty layers stay defined; you open them with binds anyway. |
+| `binds.hide_special_on_workspace_change` | `true` | Stops specials from following you when you change workspace with `Super+1` etc. |
+| `misc.close_special_on_empty` | `false` | Empty layers stay defined; you open them with binds anyway. |
 
 ## Scripts
 
@@ -45,12 +45,12 @@ Scripts resolve `hypr.lua` / `state.lua` from their own directory, so keep the f
 | `toggle_layer.lua` | — | On a layer → `workspace <base>` to drop overlay; on base → `workspace special:…`. Same `workspace` dispatcher approach as `navigate.lua`. |
 | `toggle_window.lua` | — | On a layer → move window to **base** and remember `sp…` in `window_home`. On base with memory → restore. On base without memory → send to `sp{base}_{stack[base] or 1}`. |
 | `navigate.lua` | `up` \| `down` \| `deeper` \| `shallower` \| `<n>` | Change **view** via `workspace special:…` / `workspace <id>` (not `togglespecialworkspace`; see README section below). Prefer **`deeper` / `shallower`** if **`up` / `down`** keys misbind. |
-| `send_to_layer.lua` | `<n>` | `movetoworkspacesilent special:sp{base}_{n}`. Optional **follow** — edit `FOLLOW_AFTER_SEND` at top of the file. |
+| `send_to_layer.lua` | `<n>` | Move window to `special:sp{base}_{n}` (silent). Optional **follow** — edit `FOLLOW_AFTER_SEND` at top of the file. |
 | `send_up_down.lua` | `up` \| `down` | On a **layer** → move window one level up/down. On **base** (normal workspace) → **up** sends to `sp{base}_{stack[base] or 1}`; **down** no-op. |
 
 **Naming:** layers use `special:sp{workspace_id}_{depth}` (e.g. base workspace **4**, layer **2** → `special:sp4_2`).  
-`hyprctl dispatch togglespecialworkspace` takes the **short** name (`sp4_2`).  
-`movetoworkspace` / `movetoworkspacesilent` use the full `special:sp4_2` form.
+`hl.dsp.workspace.toggle_special("sp4_2")` takes the **short** name (`sp4_2`).  
+`hl.dsp.window.move({ workspace = "special:sp4_2", silent = true })` uses the full form.
 
 
 ## Run from the shell
@@ -81,40 +81,29 @@ chmod +x "$L"/*.lua
 "$L/toggle_layer.lua"
 ```
 
-## Hyprland `bind =` example
+## Hyprland bind example (0.55 Lua config)
 
-Set `L` to your real path (no trailing slash required if you use `…/layerstacked/toggle_layer.lua`).
+Set `L` to your real path. These match `configs/binds.lua`:
 
-```ini
-$L = ~/.config/hypr/scripts/layerstacked
+```lua
+local L = os.getenv("HOME") .. "/.config/hypr/scripts/layerstacked"
 
-# Same muscle memory as a simple scratch: view toggle + window stash
-bind = $mod, S, exec, lua $L/toggle_layer.lua
-bind = $mod SHIFT, S, exec, lua $L/toggle_window.lua
+hl.bind("SUPER + S", hl.dsp.exec_cmd("lua " .. L .. "/toggle_layer.lua"))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("lua " .. L .. "/toggle_window.lua"))
 
-# Navigate view — prefer deeper/shallower if up/down binds are ignored (Hypr key-name quirk)
-bind = $mod CTRL, bracketright, exec, lua $L/navigate.lua up
-bind = $mod CTRL, bracketleft, exec, lua $L/navigate.lua down
-# bind = $mod CTRL, up, exec, lua $L/navigate.lua up
-# bind = $mod CTRL, down, exec, lua $L/navigate.lua down
-bind = $mod CTRL, 1, exec, lua $L/navigate.lua 1
-bind = $mod CTRL, 2, exec, lua $L/navigate.lua 2
-bind = $mod CTRL, 3, exec, lua $L/navigate.lua 3
+hl.bind("SUPER + CTRL + bracketright", hl.dsp.exec_cmd("lua " .. L .. "/navigate.lua up"))
+hl.bind("SUPER + CTRL + bracketleft", hl.dsp.exec_cmd("lua " .. L .. "/navigate.lua down"))
+hl.bind("SUPER + CTRL + 1", hl.dsp.exec_cmd("lua " .. L .. "/navigate.lua 1"))
+hl.bind("SUPER + CTRL + 2", hl.dsp.exec_cmd("lua " .. L .. "/navigate.lua 2"))
 
-# Send focused window to layer n (silent unless you enable FOLLOW_AFTER_SEND)
-bind = $mod CTRL SHIFT, 1, exec, lua $L/send_to_layer.lua 1
-bind = $mod CTRL SHIFT, 2, exec, lua $L/send_to_layer.lua 2
+hl.bind("SUPER + CTRL + SHIFT + 1", hl.dsp.exec_cmd("lua " .. L .. "/send_to_layer.lua 1"))
+hl.bind("SUPER + CTRL + SHIFT + 2", hl.dsp.exec_cmd("lua " .. L .. "/send_to_layer.lua 2"))
 
-# Nudge window between layers all the way down to base
-bind = $mod ALT, bracketleft, exec, lua $L/send_up_down.lua down
-bind = $mod ALT, bracketright, exec, lua $L/send_up_down.lua up
+hl.bind("SUPER + ALT + bracketleft", hl.dsp.exec_cmd("lua " .. L .. "/send_up_down.lua down"))
+hl.bind("SUPER + ALT + bracketright", hl.dsp.exec_cmd("lua " .. L .. "/send_up_down.lua up"))
 ```
 
-With **uwsm** (wrap only if you need the systemd session env):
-
-```ini
-bind = $mod, S, exec, uwsm app -- lua ~/.config/hypr/scripts/layerstacked/toggle_layer.lua
-```
+Legacy hyprlang `bind = … exec, lua $L/…` still works if you pass the scripts to `exec`; the scripts themselves call `hyprctl dispatch 'hl.dsp.…'`.
 
 ## Follow the window after `send_to_layer`
 
@@ -124,13 +113,13 @@ Edit `send_to_layer.lua`:
 local FOLLOW_AFTER_SEND = true
 ```
 
-Then a dispatch also runs `togglespecialworkspace sp{base}_{n}` so your view jumps to that layer.
+Then a dispatch also runs `hl.dsp.workspace.toggle_special("sp{base}_{n}")` so your view jumps to that layer.
 
 ## Sanity check (optional)
 
 ```sh
-hyprctl dispatch togglespecialworkspace sp999test
-hyprctl dispatch togglespecialworkspace sp999test2
+hyprctl dispatch 'hl.dsp.workspace.toggle_special("sp999test")'
+hyprctl dispatch 'hl.dsp.workspace.toggle_special("sp999test2")'
 hyprctl activewindow -j | jq -r '.workspace.name'   # expect special:sp999test2
 ```
 
@@ -138,15 +127,16 @@ hyprctl activewindow -j | jq -r '.workspace.name'   # expect special:sp999test2
 
 Hyprland’s **`togglespecialworkspace`** **closes** the special if that exact special is **already** the active one on the monitor. So “go deeper” from layer 1 with wrong depth detection, or any re-dispatch of the **same** name, looks like a **toggle off** instead of staying open or stepping to another layer.
 
-**`navigate.lua`** and **`toggle_layer.lua`** therefore use **`hyprctl dispatch workspace special:sp{n}_{d}`** to switch layers (Hyprland calls `setSpecialWorkspace` — swap without that toggle bug) and **`workspace <base_id>`** to drop back to the numeric base workspace (works with `binds:hide_special_on_workspace_change`).
+**`navigate.lua`** and **`toggle_layer.lua`** use **`hl.dsp.focus({ workspace = … })`** to switch layers and **`hl.dsp.focus({ workspace = <base_id> })`** to drop back to the numeric base workspace (works with `binds.hide_special_on_workspace_change`).
 
-## Why depth reads the monitor, not only the active window
+## Why view toggles read the monitor, not the active window
 
-Depth is taken from the focused monitor’s **`specialWorkspace.name`** in `hyprctl monitors -j`, not only `activewindow.workspace.name`.
+View toggles and navigation resolve from the focused monitor’s **`specialWorkspace.name`** and active workspace in `hyprctl monitors -j`, not from `activewindow.workspace.*`.
 
-If we used only the active window, an **empty** special or **`special_fallthrough`** (focus on tiled windows under the overlay) can still report the **base** workspace for the focused window, so depth was wrong until that monitor field was used.
+If they used `activewindow`, a fast cross-monitor switch can still leave the previously focused window as Hyprland’s active window for a moment. Then a view-only bind like `toggle_layer.lua` can reopen `sp5_2` on the newly focused monitor while you are already on workspace 3 there.
+
+Window-moving scripts still use the active window where that is the correct subject.
 
 ## Limit
 
 Hyprland allows at most **97** named special workspaces at once — stay within that for total `sp*` names in use.
-

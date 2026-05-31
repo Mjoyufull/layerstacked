@@ -13,37 +13,37 @@ local state = require("state")
 
 local dir = arg[1]
 if dir ~= "up" and dir ~= "down" then
-  io.stderr:write("usage: send_up_down.lua up | down\n")
-  os.exit(1)
+	io.stderr:write("usage: send_up_down.lua up | down\n")
+	os.exit(1)
 end
 
 local wsname = hypr.active_window_workspace_name()
 local base, depth = hypr.parse_special_ws_name(wsname or "")
 
 if not base then
-  local b = hypr.resolve_base_workspace_id()
-  if not b then
-    os.exit(0)
-  end
-  if dir == "up" then
-    local s = state.load()
-    local d = s.stack[b]
-    if not d or d < 1 then
-      d = 1
-    end
-    hypr.dispatch("movetoworkspacesilent special:" .. hypr.special_short_name(b, d))
-  end
-  os.exit(0)
+	local b = hypr.resolve_base_workspace_id()
+	if not b then
+		os.exit(0)
+	end
+	if dir == "up" then
+		local s = state.load()
+		local d = s.stack[b]
+		if not d or d < 1 then
+			d = 1
+		end
+		hypr.move_window_to(hypr.special_short_name(b, d), { silent = true })
+	end
+	os.exit(0)
 end
 
 if dir == "up" then
-  local short = hypr.special_short_name(base, depth + 1)
-  hypr.dispatch("movetoworkspacesilent special:" .. short)
+	local short = hypr.special_short_name(base, depth + 1)
+	hypr.move_window_to(short, { silent = true })
 else
-  if depth <= 1 then
-    hypr.dispatch("movetoworkspace " .. tostring(base))
-  else
-    local short = hypr.special_short_name(base, depth - 1)
-    hypr.dispatch("movetoworkspacesilent special:" .. short)
-  end
+	if depth <= 1 then
+		hypr.move_window_to(base)
+	else
+		local short = hypr.special_short_name(base, depth - 1)
+		hypr.move_window_to(short, { silent = true })
+	end
 end

@@ -12,38 +12,38 @@ local state = require("state")
 
 local addr = hypr.active_window_address()
 if not addr then
-  os.exit(0)
+	os.exit(0)
 end
 
 local wsname = hypr.active_window_workspace_name()
 local base = hypr.resolve_base_workspace_id()
 if not base then
-  os.exit(0)
+	os.exit(0)
 end
 
 local s = state.load()
 
 local bspec, dspec = hypr.parse_special_ws_name(wsname or "")
 if bspec then
-  local short = assert(wsname:match("^special:(.+)$"))
-  s.window_home[addr] = short
-  state.save(s)
-  hypr.dispatch("movetoworkspace " .. tostring(bspec))
-  os.exit(0)
+	local short = assert(wsname:match("^special:(.+)$"))
+	s.window_home[addr] = short
+	state.save(s)
+	hypr.move_window_to(bspec)
+	os.exit(0)
 end
 
 local home = s.window_home[addr]
 if home then
-  hypr.dispatch("movetoworkspace special:" .. home)
-  s.window_home[addr] = nil
-  state.save(s)
-  os.exit(0)
+	hypr.move_window_to(home)
+	s.window_home[addr] = nil
+	state.save(s)
+	os.exit(0)
 end
 
 local target_d = s.stack[base]
 if not target_d or target_d < 1 then
-  target_d = 1
+	target_d = 1
 end
 local short = hypr.special_short_name(base, target_d)
-hypr.dispatch("movetoworkspace special:" .. short)
+hypr.move_window_to(short, { silent = true })
 state.save(s)

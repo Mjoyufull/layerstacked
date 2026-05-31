@@ -12,7 +12,7 @@ package.path = DIR .. "/?.lua;" .. package.path
 local hypr = require("hypr")
 local state = require("state")
 
-local wsname = hypr.visible_layer_workspace_name() or hypr.active_window_workspace_name()
+local wsname = hypr.monitor_visible_layer_workspace_name()
 local s = state.load()
 
 local b, depth = hypr.parse_special_ws_name(wsname or "")
@@ -25,7 +25,7 @@ if b and depth and wsname then
   os.exit(0)
 end
 
-local base = hypr.resolve_base_workspace_id()
+local base = hypr.resolve_view_base_workspace_id()
 if not base then
   os.exit(0)
 end
